@@ -33,28 +33,27 @@
 
 <div id="toast"></div>
 
-<header class="app-topbar">
-  <div class="wrap">
-    <a href="index.html" class="brand"><span class="brand-mark">M</span> MediCore</a>
-    <nav class="app-tabs" id="appTabs">
-      <button class="app-tab active" data-view="dashboard">Dashboard</button>
-      <button class="app-tab" data-view="patients">Patients</button>
-      <button class="app-tab" data-view="appointments">Appointments</button>
-      <button class="app-tab" data-view="emergency">Emergency</button>
-      <button class="app-tab" data-view="beds">IPD &amp; Beds</button>
-      <button class="app-tab" data-view="nursing">Nursing</button>
-      <button class="app-tab" data-view="laboratory">Laboratory</button>
-      <button class="app-tab" data-view="radiology">Radiology</button>
-      <button class="app-tab" data-view="pharmacy">Pharmacy</button>
-      <button class="app-tab" data-view="inventory">Inventory</button>
-      <button class="app-tab" data-view="billing">Billing</button>
-      <button class="app-tab" data-view="insurance">Insurance</button>
-      <button class="app-tab" data-view="staff">Doctors &amp; Staff</button>
-      <button class="app-tab" data-view="reports">Reports</button>
-    </nav>
-    <a href="index.html" class="back-link"><svg class="icon"><use href="#icon-back"/></svg> Back to site</a>
-  </div>
-</header>
+<div class="app-shell">
+<aside class="app-sidebar">
+  <a href="index.html" class="brand"><span class="brand-mark">M</span> MediCore</a>
+  <nav class="app-tabs" id="appTabs">
+    <button class="app-tab active" data-view="dashboard">Dashboard</button>
+    <button class="app-tab" data-view="patients">Patients</button>
+    <button class="app-tab" data-view="appointments">Appointments</button>
+    <button class="app-tab" data-view="emergency">Emergency</button>
+    <button class="app-tab" data-view="beds">IPD &amp; Beds</button>
+    <button class="app-tab" data-view="nursing">Nursing</button>
+    <button class="app-tab" data-view="laboratory">Laboratory</button>
+    <button class="app-tab" data-view="radiology">Radiology</button>
+    <button class="app-tab" data-view="pharmacy">Pharmacy</button>
+    <button class="app-tab" data-view="inventory">Inventory</button>
+    <button class="app-tab" data-view="billing">Billing</button>
+    <button class="app-tab" data-view="insurance">Insurance</button>
+    <button class="app-tab" data-view="staff">Doctors &amp; Staff</button>
+    <button class="app-tab" data-view="reports">Reports</button>
+  </nav>
+  <a href="index.html" class="back-link"><svg class="icon"><use href="#icon-back"/></svg> Back to site</a>
+</aside>
 
 <main class="app-main">
   <div class="wrap">
@@ -455,6 +454,7 @@
 
   </div>
 </main>
+</div>
 
 <script src="app.js"></script>
 </body>
