@@ -352,15 +352,28 @@ function renderAlerts() {
     : `<div class="empty-state">All clear — nothing needs attention right now.</div>`;
 }
 
+function countUpEl(el, to, fmt) {
+  if (!el) return;
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) { el.textContent = fmt(to); return; }
+  let t0 = null;
+  const step = (t) => { t0 = t0 || t; const p = Math.min(1, (t - t0) / 900); el.textContent = fmt(to * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+const SPARK = '<svg class="spark" viewBox="0 0 200 26" preserveAspectRatio="none"><path d="M0 18 L40 18 L48 14 L56 18 L70 18 L76 20 L82 4 L88 24 L94 18 L130 18 L140 12 L150 18 L200 18"/></svg>';
 function renderDashboard() {
   renderAlerts();
   const s = computeDashboardStats();
   document.getElementById("dashStats").innerHTML = `
-    <div class="stat-card"><div class="stat-label"><svg class="icon"><use href="#icon-users"/></svg> Active Patients</div><div class="stat-value">${s.totalPatients}</div></div>
-    <div class="stat-card"><div class="stat-label"><svg class="icon"><use href="#icon-calendar"/></svg> OPD Today</div><div class="stat-value">${s.opdToday}</div></div>
-    <div class="stat-card"><div class="stat-label"><svg class="icon"><use href="#icon-bed"/></svg> IPD Occupancy</div><div class="stat-value">${s.occupiedBeds}/${s.totalBeds}</div><div class="stat-sub">${Math.round((s.occupiedBeds / s.totalBeds) * 100)}% full</div></div>
-    <div class="stat-card"><div class="stat-label"><svg class="icon"><use href="#icon-cash"/></svg> Today's Revenue</div><div class="stat-value">${currency(s.todayRevenue)}</div></div>
-    <div class="stat-card"><div class="stat-label"><svg class="icon"><use href="#icon-flask"/></svg> Pending Bills</div><div class="stat-value">${s.pendingBills}</div></div>`;
+    <div class="stat-card"><div class="stat-label"><svg class="icon"><use href="#icon-users"/></svg> Active Patients</div><div class="stat-value" data-count="${s.totalPatients}">${s.totalPatients}</div>${SPARK}</div>
+    <div class="stat-card"><div class="stat-label"><svg class="icon"><use href="#icon-calendar"/></svg> OPD Today</div><div class="stat-value" data-count="${s.opdToday}">${s.opdToday}</div>${SPARK}</div>
+    <div class="stat-card"><div class="stat-label"><svg class="icon"><use href="#icon-bed"/></svg> IPD Occupancy</div><div class="stat-value">${s.occupiedBeds}/${s.totalBeds}</div><div class="stat-sub">${s.totalBeds ? Math.round((s.occupiedBeds / s.totalBeds) * 100) : 0}% full</div><div class="occ-bar"><i data-w="${s.totalBeds ? (s.occupiedBeds / s.totalBeds) * 100 : 0}"></i></div></div>
+    <div class="stat-card"><div class="stat-label"><svg class="icon"><use href="#icon-cash"/></svg> Today's Revenue</div><div class="stat-value" data-count="${s.todayRevenue}" data-cur="1">${currency(s.todayRevenue)}</div>${SPARK}</div>
+    <div class="stat-card"><div class="stat-label"><svg class="icon"><use href="#icon-flask"/></svg> Pending Bills</div><div class="stat-value" data-count="${s.pendingBills}">${s.pendingBills}</div>${SPARK}</div>`;
+  document.querySelectorAll("#dashStats [data-count]").forEach((el) => {
+    const to = Number(el.dataset.count) || 0;
+    countUpEl(el, to, el.dataset.cur ? (v) => currency(Math.round(v)) : (v) => String(Math.round(v)));
+  });
+  requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll("#dashStats .occ-bar i").forEach((i) => { i.style.width = i.dataset.w + "%"; })));
 
   const appts = load(APPTS_KEY, []).filter((a) => a.date === todayISO()).slice(0, 4);
   const apptHtml = appts.length
@@ -500,13 +513,14 @@ function renderBeds() {
       return `
         <div class="bed-card ${occupied ? "occupied" : "vacant"}" data-ward="${ward.name}" data-bed="${b.no}">
           <div class="bed-no">Bed ${b.no}</div>
+          <svg class="bed-ico" viewBox="0 0 40 30" aria-hidden="true"><path d="M3 25V6M3 18h34v7M37 18v-4a4 4 0 0 0-4-4H17v8"/><circle cx="10" cy="13" r="3"/></svg>
           ${occupied ? `<div class="bed-patient">${b.patientName}</div>` : ""}
           <div class="bed-status">${occupied ? "Occupied" : "Vacant"}</div>
         </div>`;
     }).join("");
     return `
       <div class="ward-block">
-        <div class="ward-title"><h4>${ward.name}</h4><span class="occ">${occ}/${list.length} occupied</span></div>
+        <div class="ward-title"><h4>${ward.name}</h4><span class="occ"><i><b style="width:${list.length ? (occ / list.length) * 100 : 0}%"></b></i>${occ}/${list.length} occupied</span></div>
         <div class="bed-grid">${cards}</div>
       </div>`;
   }).join("");
@@ -529,10 +543,10 @@ function toggleBed(wardName, bedNo) {
   } else {
     const name = prompt(`Admit patient to ${wardName}, Bed ${bedNo} — enter patient name:`);
     if (!name || !name.trim()) return;
-    bed.patientName = name.trim();
+    bed.patientName = name.trim().replace(/</g, "‹").replace(/>/g, "›");
     bed.admittedDate = todayISO();
     save(BEDS_KEY, beds);
-    showToast(`${name.trim()} admitted to ${wardName}`);
+    showToast(`${bed.patientName} admitted to ${wardName}`);
   }
   renderBeds();
   renderDashboard();
@@ -1081,9 +1095,11 @@ function renderBarList(elId, rows) {
     ? rows.map((r) => `
       <div class="bar-row">
         <div class="bar-row-top"><span class="label">${r.label}</span><span class="val">${r.display}</span></div>
-        <div class="bar-track"><div class="bar-fill" style="width:${Math.round((r.value / max) * 100)}%"></div></div>
+        <div class="bar-track"><div class="bar-fill" data-w="${Math.round((r.value / max) * 100)}"></div></div>
       </div>`).join("")
     : `<div class="empty-state">Not enough data yet.</div>`;
+  const host = document.getElementById(elId);
+  requestAnimationFrame(() => requestAnimationFrame(() => host.querySelectorAll(".bar-fill").forEach((f) => { f.style.width = f.dataset.w + "%"; })));
 }
 function renderReports() {
   const patients = load(PATIENTS_KEY, []);
@@ -1113,7 +1129,10 @@ function renderReports() {
 // ---------- View switching ----------
 function switchView(name) {
   document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === "view-" + name));
-  document.querySelectorAll(".app-tab").forEach((t) => t.classList.toggle("active", t.dataset.view === name));
+  document.querySelectorAll(".app-tab").forEach((t) => { const on = t.dataset.view === name; t.classList.toggle("active", on); if (on) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current"); });
+  if (name === "dashboard") renderDashboard();
+  if (name === "reports") renderReports();
+  const main = document.querySelector(".app-main"); if (main && window.innerWidth > 860) window.scrollTo({ top: 0 });
 }
 
 // ---------- Toast ----------
@@ -1133,8 +1152,24 @@ function wireFormToggle(toggleBtnId, panelId, cancelBtnId) {
   document.getElementById(cancelBtnId).addEventListener("click", () => panel.classList.remove("open"));
 }
 
+// ---------- Input hygiene: typed text is shown as text, never as markup ----------
+document.addEventListener("submit", (e) => {
+  e.target.querySelectorAll("input[type=text], input[type=tel], input:not([type]), textarea").forEach((el) => {
+    if (/[<>]/.test(el.value)) el.value = el.value.replace(/</g, "‹").replace(/>/g, "›");
+  });
+}, true);
+
+// ---------- Sidebar heart-rate readout ----------
+function tickSideHr() {
+  const el = document.getElementById("sideHr");
+  if (!el) return;
+  let hr = 76;
+  setInterval(() => { hr = Math.max(68, Math.min(84, hr + Math.round((Math.random() - 0.5) * 4))); el.textContent = hr; }, 1500);
+}
+
 // ---------- Init ----------
 document.addEventListener("DOMContentLoaded", () => {
+  tickSideHr();
   ensureSchemaVersion();
   seedPatientsIfEmpty();
   seedStaffIfEmpty();
