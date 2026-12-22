@@ -409,3 +409,6 @@ table.data-table tbody tr:hover { background: var(--bg); }
   #dashStats { border-radius: 18px; }
 }
 @media print { .side-trace { display: none !important; } }
+
+/* Touch screens: dose check-offs and small row actions get a finger-sized target. */
+@media (pointer: coarse) { .dose-check { width: 34px; height: 34px; } table.data-table td button { min-height: 34px; } }
